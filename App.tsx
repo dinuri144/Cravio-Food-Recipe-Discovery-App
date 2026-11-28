@@ -1,45 +1,36 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import React, { useState } from 'react';
+import { StatusBar } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LoginScreen } from './src/features/auth/screens/LoginScreen';
+import { RegisterScreen } from './src/features/auth/screens/RegisterScreen';
+import { SplashScreen } from './src/features/auth/screens/SplashScreen';
 
 function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+  const [screen, setScreen] = useState<'splash' | 'login' | 'register'>(
+    'splash',
+  );
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
+      <StatusBar barStyle="dark-content" />
+      {screen === 'splash' ? (
+        <SplashScreen
+          onLogin={() => setScreen('login')}
+          onRegister={() => setScreen('register')}
+        />
+      ) : screen === 'login' ? (
+        <LoginScreen
+          onBackToSplash={() => setScreen('splash')}
+          onRegister={() => setScreen('register')}
+        />
+      ) : (
+        <RegisterScreen
+          onBackToSplash={() => setScreen('splash')}
+          onLogin={() => setScreen('login')}
+        />
+      )}
     </SafeAreaProvider>
   );
 }
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
 
 export default App;
