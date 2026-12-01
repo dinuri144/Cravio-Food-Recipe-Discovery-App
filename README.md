@@ -95,3 +95,50 @@ To learn more about React Native, take a look at the following resources:
 - [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
 - [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
 - [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+
+## Stage 4: Authentication
+
+Authentication requests are isolated in `src/features/auth/services`: login and
+current-user verification use DummyJSON `/auth/login` and `/auth/me`, while
+registration posts to `/users/add`. Login access and refresh tokens are stored
+with `react-native-keychain` under the `com.cravio.authentication` service;
+tokens and passwords are not stored in AsyncStorage or MMKV. The authenticated
+profile is held in application memory only.
+
+On launch, a saved access token is checked with `/auth/me`. Unauthorized
+credentials are cleared; a network or service failure preserves stored
+credentials and lets the user retry or sign in. Logging out clears Keychain
+credentials and the in-memory user.
+
+DummyJSON's `/users/add` endpoint only simulates user creation. A successful
+registration is not a persistent account and cannot be used to log in. Login
+with the documented test account from the
+[DummyJSON authentication documentation](https://dummyjson.com/docs/auth):
+
+- Username: `emilys`
+- Password: `emilyspass`
+
+### Run the app
+
+Start Metro in one terminal:
+
+```sh
+npm start
+```
+
+Then, from another terminal, launch the Android app:
+
+```sh
+npm run android
+```
+
+For iOS, install native dependencies if needed with `bundle exec pod install`,
+then run `npm run ios` on macOS.
+
+Run the TypeScript check, lint, and tests with:
+
+```sh
+npx tsc --noEmit
+npm run lint
+npm test -- --runInBand
+```

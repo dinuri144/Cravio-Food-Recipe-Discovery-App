@@ -11,13 +11,19 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 );
+jest.mock('../src/features/auth/services/authService', () => ({
+  loginUser: jest.fn(),
+  logoutUser: jest.fn(),
+  restoreUserSession: jest.fn().mockResolvedValue(null),
+}));
 
 import App from '../App';
 
-test('starts on the Cravio splash screen', async () => {
+test('shows login when there is no restored session', async () => {
   const { getByText } = await render(<App />);
 
-  expect(getByText('Get started')).toBeTruthy();
+  expect(getByText('Welcome back')).toBeTruthy();
+  expect(getByText('Log in')).toBeTruthy();
 });
 
 test('toggles password visibility', async () => {
