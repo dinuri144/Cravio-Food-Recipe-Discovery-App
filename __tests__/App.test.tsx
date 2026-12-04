@@ -18,9 +18,48 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { MainStackParamList } from '../src/navigation/types';
 import { RecipeDetailsScreen } from '../src/features/recipes/screens/RecipeDetailsScreen';
+import { useGetMealDetailsQuery } from '../src/features/recipes/services/recipeApi';
 import { PasswordInput } from '../src/components/PasswordInput';
 
 jest.mock('react-native-vector-icons/Feather', () => 'Feather');
+jest.mock('../src/features/recipes/services/recipeApi', () => ({
+  useSearchMealsQuery: jest.fn(() => ({
+    data: { meals: null },
+    isFetching: false,
+    refetch: jest.fn(),
+  })),
+  useGetMealCategoriesQuery: jest.fn(() => ({
+    data: { categories: [] },
+    isLoading: false,
+    refetch: jest.fn(),
+  })),
+  useFilterMealsByCategoryQuery: jest.fn(() => ({
+    data: { meals: null },
+    isFetching: false,
+    refetch: jest.fn(),
+  })),
+  useGetMealDetailsQuery: jest.fn(() => ({
+    data: {
+      meals: [
+        {
+          idMeal: 'recipe-123',
+          strMeal: 'Test recipe',
+          strMealThumb: '',
+          strCategory: 'Beef',
+          strArea: 'British',
+          strInstructions: 'Cook the recipe.',
+        },
+      ],
+    },
+    isLoading: false,
+    refetch: jest.fn(),
+  })),
+  useGetRandomMealQuery: jest.fn(() => ({
+    data: { meals: null },
+    isLoading: false,
+    refetch: jest.fn(),
+  })),
+}));
 jest.mock('@react-native-community/netinfo', () => ({
   addEventListener: jest.fn(() => jest.fn()),
 }));
@@ -83,7 +122,7 @@ test('login opens tabs and logout returns to authentication', async () => {
   await fireEvent.changeText(getByLabelText('Password'), 'password123');
   await fireEvent.press(getByText('Log in'));
 
-  await waitFor(() => expect(getByText('Welcome to Cravio')).toBeTruthy());
+  await waitFor(() => expect(getByText('Good food, Cravio')).toBeTruthy());
   expect(getByText('Favourites')).toBeTruthy();
   expect(getByText('Profile')).toBeTruthy();
 
@@ -111,14 +150,17 @@ test('restores a valid session into the main navigator', async () => {
 
   const { getByText } = await render(<App />);
 
-  await waitFor(() => expect(getByText('Welcome to Cravio')).toBeTruthy());
+  await waitFor(() =>
+    expect(getByText('Good food, Restored')).toBeTruthy(),
+  );
   expect(getByText('Favourites')).toBeTruthy();
 });
 
 test('recipe details receives the recipe ID from its route', async () => {
   const { getByText } = await render(<RecipeDetailsHost />);
 
-  expect(getByText('Recipe ID: recipe-123')).toBeTruthy();
+  expect(getByText('Test recipe')).toBeTruthy();
+  expect(useGetMealDetailsQuery).toHaveBeenCalledWith('recipe-123');
 });
 
 test('toggles password visibility', async () => {
