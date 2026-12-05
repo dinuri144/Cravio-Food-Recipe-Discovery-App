@@ -67,6 +67,20 @@ export interface Recipe {
   id: string;
   title: string;
   imageUrl?: string;
+  category?: string;
+  area?: string;
+}
+
+export function toRecipe(meal: Meal, category?: string): Recipe {
+  return {
+    id: meal.idMeal,
+    title: meal.strMeal,
+    imageUrl: meal.strMealThumb,
+    ...(meal.strCategory || category
+      ? { category: meal.strCategory || category }
+      : {}),
+    ...(meal.strArea ? { area: meal.strArea } : {}),
+  };
 }
 
 export interface MealIngredient {

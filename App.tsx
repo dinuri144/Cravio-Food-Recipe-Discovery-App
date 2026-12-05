@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAppDispatch } from './src/app/store/hooks';
 import { store } from './src/app/store/store';
 import { restoreSession } from './src/features/auth/authSlice';
+import { FavouritesPersistence } from './src/features/favourites/components/FavouritesPersistence';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { theme } from './src/theme/theme';
 
@@ -36,6 +37,7 @@ const AppContent: React.FC = () => {
   return (
     <>
       <StatusBar barStyle="dark-content" />
+      <FavouritesPersistence />
       <NavigationContainer theme={navigationTheme}>
         <RootNavigator />
       </NavigationContainer>

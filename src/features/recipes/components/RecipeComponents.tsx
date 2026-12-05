@@ -13,8 +13,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Feather from 'react-native-vector-icons/Feather';
-import type { Meal } from '../../../types/recipe';
+import { toRecipe, type Meal } from '../../../types/recipe';
 import { theme } from '../../../theme/theme';
+import { FavouriteButton } from '../../favourites/components/FavouriteButton';
 
 interface RecipeImageProps {
   uri?: string | null;
@@ -137,29 +138,37 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
   onPress,
   category,
   style,
-}) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel={`View ${meal.strMeal}`}
-    onPress={onPress}
-    style={[styles.recipeCard, style]}
-  >
-    <View>
-      <RecipeImage uri={meal.strMealThumb} style={styles.recipeImage} />
-      <View style={styles.favouritePlaceholder}>
-        <Feather name="heart" size={17} color={theme.colors.darkGreen} />
+}) => {
+  const favourite = toRecipe(meal, category);
+
+  return (
+    <View style={[styles.recipeCard, style]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`View ${meal.strMeal}`}
+        onPress={onPress}
+      >
+        <RecipeImage uri={meal.strMealThumb} style={styles.recipeImage} />
+        <Text numberOfLines={2} style={styles.recipeName}>
+          {meal.strMeal}
+        </Text>
+        {meal.strCategory || category ? (
+          <Text numberOfLines={1} style={styles.recipeCategory}>
+            {meal.strCategory || category}
+          </Text>
+        ) : null}
+        {meal.strArea ? (
+          <Text numberOfLines={1} style={styles.recipeCategory}>
+            {meal.strArea}
+          </Text>
+        ) : null}
+      </Pressable>
+      <View style={styles.favouriteButton}>
+        <FavouriteButton recipe={favourite} />
       </View>
     </View>
-    <Text numberOfLines={2} style={styles.recipeName}>
-      {meal.strMeal}
-    </Text>
-    {meal.strCategory || category ? (
-      <Text numberOfLines={1} style={styles.recipeCategory}>
-        {meal.strCategory || category}
-      </Text>
-    ) : null}
-  </Pressable>
-);
+  );
+};
 
 interface FeaturedRecipeCardProps {
   meal: Meal;
@@ -170,27 +179,35 @@ export const FeaturedRecipeCard: React.FC<FeaturedRecipeCardProps> = ({
   meal,
   onPress,
 }) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel={`Open featured recipe ${meal.strMeal}`}
-    onPress={onPress}
-    style={styles.featuredCard}
-  >
-    <RecipeImage uri={meal.strMealThumb} style={styles.featuredImage} />
-    <View style={styles.featuredDetails}>
-      <View style={styles.featuredText}>
-        <Text style={styles.featuredEyebrow}>
-          {meal.strCategory || 'TODAY’S PICK'}
-        </Text>
-        <Text numberOfLines={2} style={styles.featuredTitle}>
-          {meal.strMeal}
-        </Text>
+  <View style={styles.featuredCard}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open featured recipe ${meal.strMeal}`}
+      onPress={onPress}
+    >
+      <RecipeImage uri={meal.strMealThumb} style={styles.featuredImage} />
+      <View style={styles.featuredDetails}>
+        <View style={styles.featuredText}>
+          <Text style={styles.featuredEyebrow}>
+            {meal.strCategory || 'TODAY’S PICK'}
+          </Text>
+          <Text numberOfLines={2} style={styles.featuredTitle}>
+            {meal.strMeal}
+          </Text>
+        </View>
+        <View style={styles.featuredArrow}>
+          <Feather
+            name="arrow-up-right"
+            size={20}
+            color={theme.colors.darkGreen}
+          />
+        </View>
       </View>
-      <View style={styles.featuredArrow}>
-        <Feather name="arrow-up-right" size={20} color={theme.colors.darkGreen} />
-      </View>
+    </Pressable>
+    <View style={styles.featuredFavouriteButton}>
+      <FavouriteButton recipe={toRecipe(meal)} />
     </View>
-  </Pressable>
+  </View>
 );
 
 export const IngredientItem: React.FC<{ name: string; measurement?: string }> = ({
@@ -319,16 +336,10 @@ const styles = StyleSheet.create({
     height: 132,
     width: '100%',
   },
-  favouritePlaceholder: {
-    alignItems: 'center',
-    backgroundColor: theme.colors.card,
-    borderRadius: theme.borderRadius.full,
-    height: 34,
-    justifyContent: 'center',
+  favouriteButton: {
     position: 'absolute',
     right: theme.spacing.sm,
     top: theme.spacing.sm,
-    width: 34,
   },
   recipeName: {
     color: theme.colors.text,
@@ -351,6 +362,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
+  },
+  featuredFavouriteButton: {
+    position: 'absolute',
+    right: theme.spacing.sm,
+    top: theme.spacing.sm,
   },
   featuredImage: {
     height: 200,
