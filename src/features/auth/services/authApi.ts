@@ -10,11 +10,13 @@ const API_BASE_URL = 'https://dummyjson.com';
 
 export class AuthApiError extends Error {
   status?: number;
+  isNetworkError: boolean;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, isNetworkError = false) {
     super(message);
     this.name = 'AuthApiError';
     this.status = status;
+    this.isNetworkError = isNetworkError;
   }
 }
 
@@ -26,6 +28,8 @@ async function request(path: string, options: RequestInit): Promise<unknown> {
   } catch {
     throw new AuthApiError(
       'Unable to reach the authentication service. Check your internet connection and try again.',
+      undefined,
+      true,
     );
   }
 

@@ -35,4 +35,5 @@ export interface RegisterResponse {
 export interface StoredCredentials {
   accessToken: string;
   refreshToken?: string;
+  cachedUser?: AuthUser;
 }
