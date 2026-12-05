@@ -12,7 +12,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Feather from 'react-native-vector-icons/Feather';
 import type { MainStackScreenProps } from '../../../navigation/types';
 import { theme } from '../../../theme/theme';
-import { extractMealIngredients } from '../../../types/recipe';
+import { extractMealIngredients, toRecipe } from '../../../types/recipe';
+import { FavouriteButton } from '../../favourites/components/FavouriteButton';
 import {
   EmptyState,
   ErrorView,
@@ -67,6 +68,7 @@ export const RecipeDetailsScreen: React.FC<Props> = ({
     refetch,
   } = useGetMealDetailsQuery(route.params.recipeId);
   const meal = data?.meals?.[0];
+  const favourite = meal ? toRecipe(meal) : undefined;
   const ingredients = meal ? extractMealIngredients(meal) : [];
   const instructions = splitInstructions(meal?.strInstructions);
   const tags = meal?.strTags
@@ -111,7 +113,10 @@ export const RecipeDetailsScreen: React.FC<Props> = ({
         >
           <RecipeImage uri={meal.strMealThumb} style={styles.heroImage} />
           <View style={styles.recipeHeader}>
-            <Text style={styles.title}>{meal.strMeal}</Text>
+            <View style={styles.titleRow}>
+              <Text style={styles.title}>{meal.strMeal}</Text>
+              {favourite ? <FavouriteButton recipe={favourite} /> : null}
+            </View>
             <View style={styles.metadata}>
               {meal.strCategory ? (
                 <View style={styles.metadataItem}>
@@ -264,9 +269,16 @@ const styles = StyleSheet.create({
   },
   title: {
     color: theme.colors.text,
+    flex: 1,
     fontSize: theme.typography.fontSize.xl,
     fontWeight: theme.typography.fontWeight.bold,
     lineHeight: theme.typography.lineHeight.heading,
+    marginRight: theme.spacing.sm,
+  },
+  titleRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   metadata: {
     flexDirection: 'row',

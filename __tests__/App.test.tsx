@@ -16,12 +16,23 @@ import {
 import type { AuthUser } from '../src/features/auth/types/authTypes';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Provider } from 'react-redux';
 import type { MainStackParamList } from '../src/navigation/types';
 import { RecipeDetailsScreen } from '../src/features/recipes/screens/RecipeDetailsScreen';
 import { useGetMealDetailsQuery } from '../src/features/recipes/services/recipeApi';
 import { PasswordInput } from '../src/components/PasswordInput';
+import { store } from '../src/app/store/store';
 
 jest.mock('react-native-vector-icons/Feather', () => 'Feather');
+jest.mock('react-native-vector-icons/FontAwesome', () => 'FontAwesome');
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: {
+    getItem: jest.fn().mockResolvedValue(null),
+    setItem: jest.fn().mockResolvedValue(undefined),
+    removeItem: jest.fn().mockResolvedValue(undefined),
+  },
+}));
 jest.mock('../src/features/recipes/services/recipeApi', () => ({
   useSearchMealsQuery: jest.fn(() => ({
     data: { meals: null },
@@ -78,15 +89,17 @@ import App from '../App';
 const RecipeStack = createNativeStackNavigator<MainStackParamList>();
 
 const RecipeDetailsHost: React.FC = () => (
-  <NavigationContainer>
-    <RecipeStack.Navigator initialRouteName="RecipeDetails">
-      <RecipeStack.Screen
-        name="RecipeDetails"
-        component={RecipeDetailsScreen}
-        initialParams={{ recipeId: 'recipe-123' }}
-      />
-    </RecipeStack.Navigator>
-  </NavigationContainer>
+  <Provider store={store}>
+    <NavigationContainer>
+      <RecipeStack.Navigator initialRouteName="RecipeDetails">
+        <RecipeStack.Screen
+          name="RecipeDetails"
+          component={RecipeDetailsScreen}
+          initialParams={{ recipeId: 'recipe-123' }}
+        />
+      </RecipeStack.Navigator>
+    </NavigationContainer>
+  </Provider>
 );
 
 test('shows login when there is no restored session', async () => {
@@ -128,7 +141,11 @@ test('login opens tabs and logout returns to authentication', async () => {
 
   await fireEvent.press(getByText('Favourites'));
   await waitFor(() =>
-    expect(getByText('Recipes you save will be collected here.')).toBeTruthy(),
+    expect(
+      getByText(
+        'No favourites yet. Save a recipe with the heart to find it here.',
+      ),
+    ).toBeTruthy(),
   );
 
   await fireEvent.press(getByText('Profile'));
