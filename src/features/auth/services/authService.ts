@@ -27,6 +27,13 @@ export async function loginUser(credentials: LoginRequest): Promise<AuthUser> {
   const storedCredentials: StoredCredentials = {
     accessToken: response.accessToken,
     ...(response.refreshToken ? { refreshToken: response.refreshToken } : {}),
+    cachedUser: {
+      id: response.id,
+      username: response.username,
+      firstName: response.firstName,
+      lastName: response.lastName,
+      email: response.email,
+    },
   };
   await saveCredentials(storedCredentials);
 
@@ -61,6 +68,9 @@ export async function restoreUserSession(): Promise<AuthUser | null> {
       (error.status === 401 || error.status === 403)
     ) {
       await clearCredentials();
+    }
+    if (error instanceof AuthApiError && error.isNetworkError) {
+      return credentials.cachedUser ?? null;
     }
     throw error;
   }

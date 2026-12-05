@@ -28,6 +28,8 @@ import {
 import type { MainTabScreenProps } from '../../../navigation/types';
 import { theme } from '../../../theme/theme';
 import type { Meal } from '../../../types/recipe';
+import { OfflineIndicator } from '../../network/components/OfflineIndicator';
+import { useConnectivity } from '../../network/useConnectivity';
 
 type Props = MainTabScreenProps<'Home'>;
 
@@ -48,6 +50,8 @@ function getErrorMessage(error: unknown): string {
 
 export const HomeTabScreen: React.FC<Props> = ({ navigation }) => {
   const firstName = useAppSelector(state => state.auth.user?.firstName);
+  const { status } = useConnectivity();
+  const isOffline = status === 'offline';
   const [searchText, setSearchText] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -132,6 +136,7 @@ export const HomeTabScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
+      <OfflineIndicator />
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -204,7 +209,13 @@ export const HomeTabScreen: React.FC<Props> = ({ navigation }) => {
                 onPress={() => openRecipe(featuredMeal)}
               />
             ) : (
-              <EmptyState message="No featured recipe is available right now." />
+              <EmptyState
+                message={
+                  isOffline
+                    ? 'No cached featured recipe is available yet.'
+                    : 'No featured recipe is available right now.'
+                }
+              />
             )}
           </View>
         ) : null}
@@ -244,9 +255,13 @@ export const HomeTabScreen: React.FC<Props> = ({ navigation }) => {
               message={
                 searchIsActive
                   ? searchIsReady
-                    ? `No recipes found for “${searchText.trim()}”. Try another search.`
+                    ? isOffline
+                      ? `No cached recipes match “${searchText.trim()}”.`
+                      : `No recipes found for “${searchText.trim()}”. Try another search.`
                     : 'Searching for recipes...'
-                  : 'No recipes are available in this category right now.'
+                  : isOffline
+                    ? 'No cached recipes are available for this category yet.'
+                    : 'No recipes are available in this category right now.'
               }
             />
           )}

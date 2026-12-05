@@ -4,23 +4,116 @@ import type {
   MealDetailsResponse,
   MealSearchResponse,
 } from '../../../types/recipe';
+import type { RootState } from '../../../app/store/store';
+import {
+  cacheCategories,
+  cacheCategoryResults,
+  cacheRandomMeal,
+  cacheRecipeDetails,
+  cacheSearchResults,
+  getCachedCategories,
+  getCachedCategory,
+  getCachedRandomMeal,
+  getCachedRecipeDetails,
+  searchCachedRecipes,
+} from './recipeCache';
+import { fetchOnlineOrCached } from './offlineQuery';
 
 export const recipeApi = baseApi.injectEndpoints({
   endpoints: builder => ({
     searchMeals: builder.query<MealSearchResponse, string>({
-      query: mealName => `search.php?s=${encodeURIComponent(mealName)}`,
+      queryFn: (mealName, { getState }, _extra, baseQuery) =>
+        fetchOnlineOrCached(
+          `search.php?s=${encodeURIComponent(mealName)}`,
+          (getState() as RootState).connectivity.status === 'offline',
+          baseQuery,
+          async () => {
+            const meals = await searchCachedRecipes(mealName);
+            return meals === null ? null : { meals };
+          },
+          async (response: MealSearchResponse) =>
+            cacheSearchResults(mealName, response.meals),
+          { meals: null },
+        ),
     }),
     getMealCategories: builder.query<CategoryResponse, void>({
-      query: () => 'categories.php',
+      queryFn: (_arg, { getState }, _extra, baseQuery) =>
+        fetchOnlineOrCached(
+          'categories.php',
+          (getState() as RootState).connectivity.status === 'offline',
+          baseQuery,
+          async () => {
+            const categories = await getCachedCategories();
+            return categories === null ? null : { categories };
+          },
+          async (response: CategoryResponse) =>
+            cacheCategories(response.categories),
+          { categories: null },
+        ),
     }),
     filterMealsByCategory: builder.query<MealSearchResponse, string>({
-      query: category => `filter.php?c=${encodeURIComponent(category)}`,
+      queryFn: (category, { getState }, _extra, baseQuery) =>
+        fetchOnlineOrCached(
+          `filter.php?c=${encodeURIComponent(category)}`,
+          (getState() as RootState).connectivity.status === 'offline',
+          baseQuery,
+          async () => {
+            const meals = await getCachedCategory(category);
+            return meals === null ? null : { meals };
+          },
+          async (response: MealSearchResponse) =>
+            cacheCategoryResults(category, response.meals),
+          { meals: null },
+        ),
     }),
     getMealDetails: builder.query<MealDetailsResponse, string>({
-      query: mealId => `lookup.php?i=${encodeURIComponent(mealId)}`,
+      queryFn: async (mealId, { getState }, _extra, baseQuery) => {
+        const offline =
+          (getState() as RootState).connectivity.status === 'offline';
+        if (offline) {
+          const cachedMeal = await getCachedRecipeDetails(mealId);
+          return cachedMeal
+            ? { data: { meals: [cachedMeal] } }
+            : {
+                error: {
+                  status: 'CUSTOM_ERROR',
+                  error: 'Recipe is not available offline yet.',
+                },
+              };
+        }
+
+        const result = await baseQuery(
+          `lookup.php?i=${encodeURIComponent(mealId)}`,
+        );
+        if ('data' in result) {
+          const response = result.data as MealDetailsResponse;
+          const meal = response.meals?.[0];
+          if (meal) {
+            await cacheRecipeDetails(meal);
+          }
+          return { data: response };
+        }
+
+        const cachedMeal = await getCachedRecipeDetails(mealId);
+        return cachedMeal
+          ? { data: { meals: [cachedMeal] } }
+          : { error: result.error };
+      },
     }),
     getRandomMeal: builder.query<MealDetailsResponse, void>({
-      query: () => 'random.php',
+      queryFn: (_arg, { getState }, _extra, baseQuery) =>
+        fetchOnlineOrCached(
+          'random.php',
+          (getState() as RootState).connectivity.status === 'offline',
+          baseQuery,
+          async () => {
+            const meal = await getCachedRandomMeal();
+            return meal ? { meals: [meal] } : null;
+          },
+          async (response: MealDetailsResponse) =>
+            cacheRandomMeal(response.meals?.[0] ?? null),
+          { meals: null },
+        ),
     }),
   }),
   overrideExisting: false,

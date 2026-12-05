@@ -1,11 +1,22 @@
 import * as Keychain from 'react-native-keychain';
-import type { StoredCredentials } from '../types/authTypes';
+import type { AuthUser, StoredCredentials } from '../types/authTypes';
 
 const KEYCHAIN_SERVICE = 'com.cravio.authentication';
 const KEYCHAIN_USERNAME = 'cravio-session';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+function isAuthUser(value: unknown): value is AuthUser {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'number' &&
+    typeof value.username === 'string' &&
+    typeof value.firstName === 'string' &&
+    typeof value.lastName === 'string' &&
+    typeof value.email === 'string'
+  );
 }
 
 export async function saveCredentials(
@@ -43,6 +54,9 @@ export async function getCredentials(): Promise<StoredCredentials | null> {
         accessToken: credentials.accessToken,
         ...(typeof credentials.refreshToken === 'string'
           ? { refreshToken: credentials.refreshToken }
+          : {}),
+        ...(isAuthUser(credentials.cachedUser)
+          ? { cachedUser: credentials.cachedUser }
           : {}),
       };
     }

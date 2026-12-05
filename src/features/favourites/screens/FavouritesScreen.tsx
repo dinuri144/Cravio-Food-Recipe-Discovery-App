@@ -10,6 +10,7 @@ import {
 import type { MainTabScreenProps } from '../../../navigation/types';
 import { theme } from '../../../theme/theme';
 import type { Meal } from '../../../types/recipe';
+import { OfflineIndicator } from '../../network/components/OfflineIndicator';
 
 type Props = MainTabScreenProps<'Favourites'>;
 
@@ -30,6 +31,7 @@ export const FavouritesScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
+      <OfflineIndicator />
       <View style={styles.header}>
         <Text style={styles.title}>Favourites</Text>
         <Text style={styles.description}>

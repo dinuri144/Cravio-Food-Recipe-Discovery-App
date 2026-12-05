@@ -22,6 +22,8 @@ import {
   RecipeImage,
 } from '../components/RecipeComponents';
 import { useGetMealDetailsQuery } from '../services/recipeApi';
+import { OfflineIndicator } from '../../network/components/OfflineIndicator';
+import { useConnectivity } from '../../network/useConnectivity';
 
 type Props = MainStackScreenProps<'RecipeDetails'>;
 
@@ -67,6 +69,7 @@ export const RecipeDetailsScreen: React.FC<Props> = ({
     isLoading,
     refetch,
   } = useGetMealDetailsQuery(route.params.recipeId);
+  const { status } = useConnectivity();
   const meal = data?.meals?.[0];
   const favourite = meal ? toRecipe(meal) : undefined;
   const ingredients = meal ? extractMealIngredients(meal) : [];
@@ -80,6 +83,7 @@ export const RecipeDetailsScreen: React.FC<Props> = ({
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <OfflineIndicator />
       <View style={styles.topBar}>
         <Pressable
           accessibilityLabel="Go back"
@@ -97,6 +101,10 @@ export const RecipeDetailsScreen: React.FC<Props> = ({
       {isLoading ? (
         <View style={styles.centeredState}>
           <LoadingView message="Loading recipe..." />
+        </View>
+      ) : error && status === 'offline' ? (
+        <View style={styles.centeredState}>
+          <EmptyState message="This recipe is not available offline yet. Open it while online to save it for later." />
         </View>
       ) : error ? (
         <View style={styles.centeredState}>
